@@ -1,0 +1,30 @@
+services:
+  web:
+    image: nginx:1.28.2
+    networks:
+      - isolated_bench
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+
+  runner:
+    image: mcr.microsoft.com/playwright:v1.55.0-noble
+    depends_on:
+      - web
+    networks:
+      - isolated_bench
+    working_dir: /work
+    volumes:
+      - .:/work
+    environment:
+      TARGET_URL: http://web:8080
+    command: ["node", "/work/bench_browser.mjs"]
+
+networks:
+  isolated_bench:
+    driver: bridge
+    internal: true
